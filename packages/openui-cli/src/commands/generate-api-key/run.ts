@@ -19,8 +19,8 @@ const DEFAULT_ENV_KEY = "THESYS_API_KEY";
 
 /**
  * A guess, from the environment, that a browser can open in front of the developer: false over SSH
- * and on Linux or BSD without a display. It only lets a coding agent try; whether a browser really
- * opened is checked when the sign-in starts (mintCloudApiKey's noBrowserError).
+ * and on Linux or BSD without a display. It only lets a run without a terminal try; whether a
+ * browser really opened is checked when the sign-in starts (mintCloudApiKey's noBrowserError).
  */
 export function hasLocalBrowser(
   e: NodeJS.ProcessEnv = process.env,
@@ -64,9 +64,8 @@ export async function runGenerateApiKey(
     env_key: envKey,
   });
 
-  // The sign-in happens in a browser and needs a person to finish it. A coding agent has no
-  // terminal but runs beside the developer, whose browser opens. CI, scripts and remote machines
-  // have no such browser, and would wait on a callback that never arrives.
+  // The sign-in happens in a browser and needs a person to finish it. Without a terminal (a coding
+  // agent, a script), the developer's own browser can still open. CI and remote machines have none.
   const interactiveRequired = () => {
     const { dlxCmd } = resolveInstallPackageManager();
     const fileArg = file === DEFAULT_ENV_FILE ? "" : ` --file ${file}`;
@@ -77,10 +76,10 @@ export async function runGenerateApiKey(
         `Run this command yourself in a terminal:\n\n> ${dlxCmd} @openuidev/cli@latest generate-api-key${fileArg}`,
     );
   };
-  const localAgent = ctx.activeAgent && !isCi() && hasLocalBrowser();
-  if (!ctx.detectedInteractive && !localAgent) throw interactiveRequired();
+  const localBrowser = !isCi() && hasLocalBrowser();
+  if (!ctx.detectedInteractive && !localBrowser) throw interactiveRequired();
 
-  // An agent was let through on a guess: if no browser opens, stop now rather than wait out the
+  // Without a terminal, the browser is a guess: if none opens, stop now rather than wait out the
   // sign-in timeout. A person at the terminal can still open the printed link.
   const apiKey = await mintCloudApiKey(
     projectName,

@@ -19,6 +19,9 @@ export interface AuthResult {
   userInfo?: Record<string, unknown>;
 }
 
+/** Nobody finished the browser sign-in in time. */
+export class SignInTimeoutError extends Error {}
+
 const SUCCESS_HTML = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signed in</title><style>:root{--bg:oklch(0.97 0 89.876);--card:oklch(1 0 89.876);--fg:oklch(0 0 0);--fg2:oklch(0 0 0/.5);--line:oklch(0 0 0/.06);--shadow:0 4px 6px -2px oklch(0 0 0/.025),0 2px 2px -2px oklch(0 0 0/.05)}@media(prefers-color-scheme:dark){:root{--bg:#0b0b0f;--card:oklch(0.269 0 89.876);--fg:oklch(1 0 89.876);--fg2:oklch(1 0 89.876/.5);--line:oklch(1 0 89.876/.12);--shadow:0 4px 10px oklch(0 0 0/.5)}}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--fg);font-family:"Inter","Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}.card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:32px;text-align:center}.mark{width:48px;height:48px;margin:0 auto 20px;border-radius:999px;display:grid;place-items:center}.mark svg{width:24px;height:24px;stroke-width:2.25;fill:none;stroke-linecap:round;stroke-linejoin:round}h1{margin:0 0 6px;font-size:19px;font-weight:600;letter-spacing:-.01em}p{margin:0;font-size:14px;line-height:1.55;color:var(--fg2)}.detail{margin-top:16px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg2);text-align:left;word-break:break-word}.next{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--fg2)}code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--fg)}.mark{background:oklch(0.627 0.17 149.214/.10)}.mark svg{stroke:oklch(0.627 0.17 149.214)}@media(prefers-color-scheme:dark){.mark{background:oklch(0.627 0.17 149.214/.18)}}</style></head><body><main class="card"><div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div><h1>Signed in</h1><p>Your OpenUI Cloud API key has been created.</p><div class="next">You can close this tab and return to your terminal.</div></main></body></html>`;
 
 const errorHtml = (msg: string) =>
@@ -157,8 +160,8 @@ export class Authenticator {
       });
 
       timerId = setTimeout(
-        () => finish(() => reject(new Error("Sign-in timed out after 5 minutes."))),
-        5 * 60 * 1000,
+        () => finish(() => reject(new SignInTimeoutError("Sign-in timed out after 10 minutes."))),
+        10 * 60 * 1000,
       );
     });
   }

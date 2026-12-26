@@ -1,5 +1,5 @@
-import { CliCancelledError, CreateError } from "../errors";
-import { Authenticator } from "./authenticator";
+import { CliCancelledError, CreateError, isPromptCancelled } from "../errors";
+import { Authenticator, SignInTimeoutError } from "./authenticator";
 import type { AuthTelemetryClient } from "./telemetry";
 
 // Thesys console OAuth + key mint (same flow as create-c1-app). The OpenUI Cloud
@@ -62,7 +62,7 @@ async function cloudAuthStep<T>(
     if (error instanceof CloudAuthError || error instanceof CliCancelledError) throw error;
     throw new CloudAuthError(
       stage,
-      errorCode,
+      error instanceof SignInTimeoutError ? "OIDC_TIMEOUT" : errorCode,
       error instanceof Error ? error.message : String(error),
     );
   }
@@ -76,8 +76,7 @@ async function cloudAuthPrompt<T>(
   try {
     return await action();
   } catch (error) {
-    const { ExitPromptError } = await import("@inquirer/core");
-    if (error instanceof ExitPromptError) throw new CliCancelledError("cloud_auth");
+    if (isPromptCancelled(error)) throw new CliCancelledError("cloud_auth");
     throw new CloudAuthError(
       stage,
       errorCode,
